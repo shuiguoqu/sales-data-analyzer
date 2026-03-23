@@ -1,0 +1,66 @@
+diff --git a/analyze.py b/analyze.py
+index 74fbf9d..8ba2225 100644
+--- a/analyze.py
++++ b/analyze.py
+@@ -15,20 +15,21 @@ matplotlib.rcParams['axes.unicode_minus'] = False
+ def load_data(filepath):
+     """鍔犺浇璁㈠崟鏁版嵁"""
+     df = pd.read_csv(filepath)
+-    df['order_date'] = pd.to_datetime(df['order_date'], format='%Y-%m-%d')
++    df['order_date'] = pd.to_datetime(df['order_date'], format='%Y/%m/%d')
+     return df
+ 
+ 
+ def filter_valid_orders(df):
+     """杩囨护鏈夋晥璁㈠崟锛堟帓闄ゅ凡鍙栨秷鍜屽凡閫€娆剧殑璁㈠崟锛?""
+-    valid = df[(df['status'] != '宸插彇娑?) | (df['status'] != '宸查€€娆?)]
++    valid = df[(df['status'] != '宸插彇娑?) & (df['status'] != '宸查€€娆?)]
+     return valid
+ 
+ 
+ def calc_monthly_sales(df):
+     """鎸夋湀缁熻閿€鍞"""
+     df['total'] = df['quantity'] * df['price']
+-    monthly = df.groupby('order_date')['total'].sum()
++    df['month'] = df['order_date'].dt.to_period('M')
++    monthly = df.groupby('month')['total'].sum()
+     return monthly
+ 
+ 
+@@ -36,20 +37,20 @@ def calc_category_sales(df):
+     """鎸夌被鍒粺璁￠攢鍞"""
+     df['total'] = df['quantity'] * df['price']
+     category = df.groupby('category')['total'].sum()
+-    category = category.sort_values(ascending=True)
++    category = category.sort_values(ascending=False)
+     return category
+ 
+ 
+ def calc_top_customers(df, top_n=10):
+     """缁熻娑堣垂棰?Top N 瀹㈡埛"""
+     df['total'] = df['quantity'] * df['price']
+-    customers = df.groupby('customer_name')['total'].count().sort_values(ascending=False)
++    customers = df.groupby('customer_name')['total'].sum().sort_values(ascending=False)
+     return customers.head(top_n)
+ 
+ 
+ def calc_daily_trend(df):
+     """璁＄畻姣忔棩璁㈠崟閲忚秼鍔?""
+-    daily = df.groupby('order_date')['total'].sum()
++    daily = df.groupby('order_date').size()
+     return daily
+ 
+ 
+@@ -65,7 +66,7 @@ def generate_report(df):
+     ax1.set_title('鍚勭被鍒攢鍞')
+     ax1.set_xlabel('鍟嗗搧绫诲埆')
+     ax1.set_ylabel('閿€鍞锛堝厓锛?)
+-    ax1.tick_params(axis='x', rotation=90)
++    ax1.tick_params(axis='x', rotation=45)
+     
+     # 瀛愬浘2: 绫诲埆閿€鍞鍗犳瘮楗煎浘
+     ax2 = axes[0][1]
+diff --git a/report.png b/report.png
+new file mode 100644
+index 0000000..0340061
+Binary files /dev/null and b/report.png differ
