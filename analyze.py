@@ -15,41 +15,45 @@ matplotlib.rcParams['axes.unicode_minus'] = False
 def load_data(filepath):
     """加载订单数据"""
     df = pd.read_csv(filepath)
-    df['order_date'] = pd.to_datetime(df['order_date'], format='%Y-%m-%d')
+    df['order_date'] = pd.to_datetime(df['order_date'], format='%Y/%m/%d')
     return df
 
 
 def filter_valid_orders(df):
     """过滤有效订单（排除已取消和已退款的订单）"""
-    valid = df[(df['status'] != '已取消') | (df['status'] != '已退款')]
+    valid = df[(df['status'] != '已取消') & (df['status'] != '已退款')]
     return valid
 
 
 def calc_monthly_sales(df):
     """按月统计销售额"""
+    df = df.copy()
     df['total'] = df['quantity'] * df['price']
-    monthly = df.groupby('order_date')['total'].sum()
+    df['month'] = df['order_date'].dt.to_period('M')
+    monthly = df.groupby('month')['total'].sum()
     return monthly
 
 
 def calc_category_sales(df):
     """按类别统计销售额"""
+    df = df.copy()
     df['total'] = df['quantity'] * df['price']
     category = df.groupby('category')['total'].sum()
-    category = category.sort_values(ascending=True)
+    category = category.sort_values(ascending=False)
     return category
 
 
 def calc_top_customers(df, top_n=10):
     """统计消费额 Top N 客户"""
+    df = df.copy()
     df['total'] = df['quantity'] * df['price']
-    customers = df.groupby('customer_name')['total'].count().sort_values(ascending=False)
+    customers = df.groupby('customer_name')['total'].sum().sort_values(ascending=False)
     return customers.head(top_n)
 
 
 def calc_daily_trend(df):
     """计算每日订单量趋势"""
-    daily = df.groupby('order_date')['total'].sum()
+    daily = df.groupby('order_date').size()
     return daily
 
 
@@ -65,7 +69,8 @@ def generate_report(df):
     ax1.set_title('各类别销售额')
     ax1.set_xlabel('商品类别')
     ax1.set_ylabel('销售额（元）')
-    ax1.tick_params(axis='x', rotation=90)
+    ax1.tick_params(axis='x', rotation=45)
+    plt.setp(ax1.get_xticklabels(), ha='right')
     
     # 子图2: 类别销售额占比饼图
     ax2 = axes[0][1]
@@ -95,7 +100,7 @@ def generate_report(df):
 
 def print_summary(df):
     """打印统计摘要"""
-    valid_df = filter_valid_orders(df)
+    valid_df = filter_valid_orders(df).copy()
     valid_df['total'] = valid_df['quantity'] * valid_df['price']
     
     print("=" * 50)
